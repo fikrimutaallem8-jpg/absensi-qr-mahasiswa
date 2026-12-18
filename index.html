@@ -437,7 +437,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 28px;color:var(--muted);f
         <input id="qrPhotoInput" class="photo-file-input" type="file" accept="image/*" capture="environment">
         <small class="hint">Gunakan ini jika pemindaian kamera langsung ditolak. Foto diproses di perangkat ini.</small>
         <div id="qrScanner" class="qr-scanner" hidden></div>
-        <small id="scannerHint" class="hint" hidden>Arahkan QR ke dalam kotak kamera dan tahan agar tetap fokus. Absensi akan dicatat otomatis saat QR terbaca.</small>
+        <small id="scannerHint" class="hint" hidden>Arahkan kamera ke QR di layar lain. QR dipindai otomatis saat terlihat jelas dan fokus.</small>
         <button class="btn ghost btn-sm" id="closeScanner" type="button" hidden style="width:100%;margin-top:8px">Tutup Kamera</button>
 
         <div id="result" role="status" aria-live="polite">Siap diuji. Klik <b>Absen Sekarang</b> di atas.</div>
@@ -1807,7 +1807,7 @@ async function startQrScanner(){
 
   try{
     qrScanner = new Html5Qrcode("qrScanner");
-    const config = { fps: 12, qrbox: { width: 250, height: 250 } };
+    const config = { fps: 12 };
     const onDecoded = decodedText => handleDecodedAttendance(decodedText);
 
     try{
