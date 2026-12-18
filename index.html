@@ -1,0 +1,2124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sistem Absensi QR Code — Uji &amp; Simulasi Black Box</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,600;6..72,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f6f9; --surface:#ffffff; --ink:#12263f; --muted:#56667a; --line:#d8e0e8;
+  --accent:#0e7c86; --accent-hover:#0a636b; --accent-soft:#dff2f3;
+  --ok:#1d7a47; --ok-soft:#dcf2e4;
+  --bad:#b83232; --bad-soft:#f8e0e0;
+  --wait:#8a6410; --wait-soft:#f6ecd0;
+  --hero:#12263f; --hero-ink:#f3f6f9;
+  --shadow:0 8px 24px rgba(18,38,63,.10);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0c1520; --surface:#142132; --ink:#e6edf5; --muted:#9aabbd; --line:#26384d;
+    --accent:#4fc3cc; --accent-hover:#6cd0d8; --accent-soft:#12383d;
+    --ok:#5fd08f; --ok-soft:#163a27;
+    --bad:#ff8b8b; --bad-soft:#3a1c1c;
+    --wait:#e8c26a; --wait-soft:#3a3016;
+    --hero:#091019; --hero-ink:#e6edf5;
+    --shadow:0 8px 24px rgba(0,0,0,.4);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0c1520; --surface:#142132; --ink:#e6edf5; --muted:#9aabbd; --line:#26384d;
+  --accent:#4fc3cc; --accent-hover:#6cd0d8; --accent-soft:#12383d;
+  --ok:#5fd08f; --ok-soft:#163a27;
+  --bad:#ff8b8b; --bad-soft:#3a1c1c;
+  --wait:#e8c26a; --wait-soft:#3a3016;
+  --hero:#091019; --hero-ink:#e6edf5;
+  --shadow:0 8px 24px rgba(0,0,0,.4);
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",system-ui,sans-serif;line-height:1.55;font-size:16px}
+h1,h2,h3{font-family:"Newsreader",Georgia,serif;line-height:1.2;margin:0}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+
+/* Hero + Panduan 3 Langkah */
+.hero{background:var(--hero);color:var(--hero-ink);padding:34px 0 28px}
+.hero-top{display:flex;justify-content:space-between;align-items:center;gap:28px}
+.hero-tag{display:inline-block;font-size:.82rem;letter-spacing:.03em;text-transform:uppercase;color:#8bd6dc;font-weight:600;margin-bottom:8px}
+.hero h1{font-size:clamp(1.55rem,3.4vw,2.3rem);font-weight:700;max-width:24ch}
+.hero p{max-width:56ch;color:#c2cfdd;margin:10px 0 0;font-size:.98rem}
+.hero-side{display:flex;flex-direction:column;align-items:center;gap:10px;flex-shrink:0}
+.hero-theme{border-color:rgba(255,255,255,.35)!important;color:#f3f6f9!important;font-size:.85rem;min-height:34px;padding:4px 12px}
+.hero-theme:hover{background:rgba(255,255,255,.12)!important}
+
+#qr,.mini-qr{display:grid;grid-template-columns:repeat(21,1fr);gap:1.5px;background:#f3f6f9;border-radius:8px;position:relative;overflow:hidden}
+#qr{width:132px;padding:8px}
+.mini-qr{width:180px;padding:8px;flex-shrink:0}
+#qr i,.mini-qr i{aspect-ratio:1;background:transparent;border-radius:1px}
+#qr i.on,.mini-qr i.on{background:#12263f}
+#qr canvas,#qr img,#qr table,.mini-qr canvas,.mini-qr img,.mini-qr table{width:100%!important;height:100%!important;display:block}
+#qr{display:block}
+.mini-qr{display:block}
+.qr-scanner{margin-top:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#000}
+.qr-scanner[hidden]{display:none}
+.qr-scanner video{width:100%!important;border-radius:8px}
+#qr::after{content:"";position:absolute;left:0;right:0;height:2px;background:#0e7c86;box-shadow:0 0 10px 3px rgba(14,124,134,.55);top:0;animation:scan 2.6s ease-in-out infinite alternate}
+@keyframes scan{from{top:0}to{top:calc(100% - 2px)}}
+@media (prefers-reduced-motion:reduce){#qr::after{animation:none;display:none}}
+
+.steps-guide{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:24px}
+.step-card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:12px 14px;text-align:left;color:#f3f6f9;cursor:pointer;transition:background .15s,border-color .15s,transform .12s}
+.step-card:hover{background:rgba(255,255,255,.13);transform:translateY(-1px)}
+.step-card.active{background:rgba(14,124,134,.35);border-color:#6cd0d8}
+.step-card b{display:block;font-size:.98rem;margin-bottom:2px}
+.step-card span{display:block;font-size:.84rem;color:#c7d3df}
+
+/* Tabs Bar */
+.tabs-bar{position:sticky;top:0;z-index:15;background:var(--surface);border-bottom:1px solid var(--line)}
+.tabs-bar .wrap{display:flex;gap:6px;overflow-x:auto}
+.tab-btn{background:transparent;border:0;border-bottom:3px solid transparent;padding:14px 16px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;transition:color .15s,border-color .15s}
+.tab-btn:hover{color:var(--ink)}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+.pill-count{background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:1px 8px;font-size:.78rem}
+
+main{padding:28px 0 44px}
+.tab-panel[hidden]{display:none}
+.section-head{margin-bottom:18px}
+.section-head h2{font-size:1.55rem;margin-bottom:4px}
+.lead{color:var(--muted);margin:0;max-width:70ch}
+.muted-sm{color:var(--muted);font-size:.88rem;margin:4px 0 0}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:22px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.card h3{font-size:1.18rem;margin-bottom:6px}
+.card p,.card li{color:var(--muted);margin:0}
+.card ul{margin:8px 0 0;padding-left:18px}
+.card li+li{margin-top:6px}
+
+/* Inputs & Buttons */
+input,select,textarea,button{font:inherit;color:var(--ink)}
+input[type=text],select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-height:42px;width:100%}
+textarea{min-height:40px;resize:vertical;line-height:1.45}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.btn{background:var(--accent);color:#fff;border:1px solid transparent;border-radius:8px;padding:9px 16px;min-height:42px;font-weight:600;cursor:pointer;transition:background .15s,transform .1s;white-space:nowrap}
+.btn:hover{background:var(--accent-hover)}
+.btn:active{transform:translateY(1px)}
+:root[data-theme="dark"] .btn{color:#06222a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn{color:#06222a}}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.btn.ghost:hover{background:var(--accent-soft)}
+.btn-lg{min-height:48px;font-size:1.02rem}
+.btn-sm{min-height:36px;padding:5px 12px;font-size:.86rem}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap}
+
+/* Simulator */
+.sim-layout{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.panel-badge{display:inline-block;font-size:.76rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em;padding:3px 10px;border-radius:999px;background:var(--line);color:var(--ink);margin-bottom:10px}
+.panel-badge.accent{background:var(--accent-soft);color:var(--accent)}
+
+.session-card{display:flex;align-items:center;gap:16px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;margin:14px 0}
+.session-status{margin-bottom:14px}
+.student-attendance-card{width:min(100%,360px);margin:0 auto 12px;overflow:hidden;border:1px solid #dcd7e8;border-radius:14px;background:#fff;color:#241a36;box-shadow:0 8px 20px rgba(38,17,76,.14)}
+.student-card-header{min-height:78px;display:flex;align-items:center;gap:12px;padding:14px 18px 22px;background:#321064;color:#fff;clip-path:polygon(0 0,100% 0,100% 76%,50% 100%,0 76%)}
+.student-card-header>strong{font-size:.9rem;letter-spacing:.055em}
+.student-card-symbol{width:38px;height:38px;display:grid;place-items:center;border:2px solid #fff;border-radius:50%;font-weight:700}
+.student-card-content{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 16px 14px}
+.student-card-photo{width:82px;height:82px;display:grid;place-items:center;overflow:hidden;border:3px solid #6637ae;border-radius:50%;background:#f0ebf8;color:#655779;font-size:.7rem;text-align:center}
+.student-card-photo img{width:100%;height:100%;object-fit:cover}
+.student-card-photo img[hidden]{display:none}
+.student-card-content>#qrCardName{max-width:100%;text-align:center;font-size:1rem;overflow-wrap:anywhere}
+.student-card-nim{font-size:.82rem;color:#61566f}
+.student-card-nim b{color:#241a36}
+.student-card-caption{font-size:.78rem;color:#61566f}
+.student-card-footer{padding:9px 14px;background:linear-gradient(100deg,#321064 0 78%,#c22e8b 78%);color:#fff;font-size:.72rem;font-weight:600;letter-spacing:.08em}
+.student-card-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:8px 0 12px}
+.photo-file-input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+#chooseStudentPhoto[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
+.qr-download-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:-4px 0 14px}
+.qr-download-row .muted-sm{margin:0}
+.big-code{font-family:ui-monospace,Consolas,monospace;font-size:1.15rem;font-weight:700;letter-spacing:.03em;margin:2px 0 6px}
+.divider{border:0;border-top:1px solid var(--line);margin:18px 0}
+
+.log-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.log-head h3{margin:0;font-size:1.05rem}
+.clean-log{list-style:none;padding:0;margin:0;max-height:190px;overflow:auto}
+.clean-log li{padding:8px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;font-size:.93rem}
+.clean-log li:last-child{border-bottom:0}
+.clean-log li span{color:var(--muted);white-space:nowrap}
+
+.field{margin-bottom:16px}
+label{display:block;font-weight:600;margin-bottom:6px;font-size:.94rem}
+.token-input-row{display:flex;gap:8px;align-items:center}
+.token-input-row input{flex:1}
+.token-input-row .btn{width:auto;flex-shrink:0}
+.hint{display:block;font-size:.84rem;color:var(--muted);margin-top:6px}
+
+#result{margin-top:14px;padding:14px 16px;border-radius:8px;background:var(--accent-soft);color:var(--ink);font-weight:500}
+#result.ok{background:var(--ok-soft);color:var(--ok)}
+#result.bad{background:var(--bad-soft);color:var(--bad)}
+
+.quick-box{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.quick-title{display:block;font-size:.86rem;color:var(--muted);font-weight:600;margin-bottom:8px}
+.quick-btns{display:flex;flex-wrap:wrap;gap:8px}
+.chip-btn{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-size:.85rem;font-weight:500;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.chip-btn:hover{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+
+.student-manager{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.student-limit{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.student-limit .hint{margin:0}
+.limit-controls{display:flex;align-items:center;gap:8px}
+.limit-controls span{min-width:78px;text-align:center;font-size:.88rem;font-weight:600}
+.limit-btn{width:34px;height:34px;border:1px solid var(--accent);border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:1.1rem;font-weight:700;cursor:pointer}
+.limit-btn:disabled{opacity:.45;cursor:not-allowed}
+.reg-form{display:grid;grid-template-columns:1fr 1.4fr auto auto;gap:8px;margin-top:10px}
+.reg-form[hidden]{display:none}
+.reg-form input{min-height:36px;padding:6px 10px;font-size:.9rem}
+.reg-form .btn{width:auto}
+#stuResult.ok{color:var(--ok);font-weight:500}
+#stuResult.bad{color:var(--bad);font-weight:500}
+.student-roster-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:12px}
+.student-roster-head .muted-sm{margin:0}
+.student-roster{list-style:none;padding:0;margin:6px 0 0;max-height:180px;overflow:auto}
+.student-roster li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.student-roster li:last-child{border-bottom:0}
+.student-roster small{display:block;color:var(--muted);font-size:.82rem}
+.student-roster .btn{flex-shrink:0}
+
+.next-bar{display:flex;justify-content:flex-end;margin-top:20px}
+
+/* Stats & Table */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.stat:hover{border-color:var(--accent)}
+.stat.active-filter{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.stat b{display:block;font-family:"Newsreader",serif;font-size:1.9rem;line-height:1.1}
+.stat span{color:var(--muted);font-size:.88rem}
+.stat.ok b{color:var(--ok)} .stat.bad b{color:var(--bad)} .stat.wait b{color:var(--wait)}
+
+.bar-card{padding:16px 20px;margin-bottom:16px}
+.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;display:flex}
+.bar div{height:100%;transition:width .35s ease}
+#bOk{background:var(--ok)} #bBad{background:var(--bad)} #bWait{background:var(--wait);opacity:.55}
+.barlabel{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:.88rem;color:var(--muted);margin-top:8px}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px;align-items:center}
+.toolbar select,.toolbar .btn{width:auto}
+.search-box{position:relative;flex:1 1 210px}
+.search-box input{padding-right:34px}
+.clear-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:var(--muted);font-size:1.25rem;width:28px;height:28px;border-radius:50%;cursor:pointer;display:grid;place-items:center}
+.clear-btn:hover{background:var(--line);color:var(--ink)}
+.clear-btn[hidden]{display:none}
+
+.add-panel{margin-bottom:16px}
+.add-panel[hidden]{display:none}
+.add-panel h3{margin-bottom:12px}
+.add-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.add-grid .span-3{grid-column:1/-1}
+.add-grid .field{margin-bottom:0}
+.add-actions{display:flex;gap:10px;margin-top:14px}
+.add-actions .btn{width:auto}
+
+.table-info{font-size:.88rem;color:var(--muted);margin-bottom:8px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:740px;font-size:.92rem}
+th,td{padding:12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:var(--accent-soft);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tr.row-flash{animation:flash .9s ease}
+@keyframes flash{0%{background:var(--accent-soft)}100%{background:transparent}}
+
+.tc-id{font-weight:700;display:block}
+.tc-mod{display:inline-block;margin-top:4px;font-size:.78rem;padding:2px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+.tc-title{font-weight:600;display:block;margin-bottom:4px}
+.tc-input{font-size:.84rem;color:var(--muted);display:block}
+td textarea{min-width:175px;font-size:.9rem;padding:7px 10px}
+td select.status-select{width:auto;min-width:130px;min-height:36px;padding:4px 10px;font-weight:600;font-size:.86rem;border-radius:999px;cursor:pointer;border:1px solid transparent}
+td select.status-select.s-ok{background:var(--ok-soft);color:var(--ok);border-color:rgba(29,122,71,.25)}
+td select.status-select.s-bad{background:var(--bad-soft);color:var(--bad);border-color:rgba(184,50,50,.25)}
+td select.status-select.s-wait{background:var(--wait-soft);color:var(--wait);border-color:rgba(138,100,16,.25)}
+.col-act{text-align:center;width:58px}
+.btn-danger-ghost{background:transparent;border:1px solid transparent;color:var(--muted);border-radius:6px;width:34px;height:34px;cursor:pointer;font-size:1.15rem;display:inline-grid;place-items:center}
+.btn-danger-ghost:hover{background:var(--bad-soft);color:var(--bad);border-color:var(--bad)}
+.empty-row{text-align:center;padding:28px 16px;color:var(--muted)}
+.empty-row .btn{width:auto;margin-left:10px}
+
+.badge{display:inline-block;border-radius:999px;padding:3px 12px;font-size:.82rem;font-weight:600}
+.s-ok{background:var(--ok-soft);color:var(--ok)}
+.s-bad{background:var(--bad-soft);color:var(--bad)}
+.s-wait{background:var(--wait-soft);color:var(--wait)}
+
+/* Conclusion */
+.concl-score{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.concl-score b{font-family:"Newsreader",serif;font-size:2.6rem;color:var(--accent);line-height:1}
+.concl-score span{color:var(--muted);font-size:.95rem}
+.concl-text{font-size:1.05rem;color:var(--ink)!important;margin-bottom:14px!important}
+.concl-details{display:flex;flex-wrap:wrap;gap:8px}
+.concl-tag{display:inline-flex;align-items:center;padding:6px 14px;border-radius:999px;font-size:.86rem;font-weight:600;cursor:pointer;border:1px solid transparent}
+.concl-tag.bad{background:var(--bad-soft);color:var(--bad)}
+.concl-tag.wait{background:var(--wait-soft);color:var(--wait)}
+.concl-tag.ok{background:var(--ok-soft);color:var(--ok);cursor:default}
+
+/* Toast */
+.toast{position:fixed;right:20px;bottom:20px;z-index:30;background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:8px;box-shadow:var(--shadow);font-size:.92rem;font-weight:500;max-width:340px}
+.toast[hidden]{display:none}
+
+footer{border-top:1px solid var(--line);padding:20px 0 28px;color:var(--muted);font-size:.88rem}
+
+@media (max-width:860px){
+  .hero-top{flex-direction:column;align-items:flex-start}
+  .hero-side{flex-direction:row;align-items:center}
+  .steps-guide,.sim-layout,.g2,.g3,.add-grid{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .reg-form{grid-template-columns:1fr}
+}
+
+@media print{
+  .tabs-bar,.steps-guide,.hero-side,.toolbar,.add-panel,.next-bar,.col-act,.toast,.quick-box,.student-manager,.qr-scanner,#openScanner,#closeScanner,#tab-simulasi{display:none!important}
+  .tab-panel{display:block!important}
+  .hero{background:#fff;color:#000;padding:16px 0}
+  .hero p,.hero-tag{color:#333}
+  .tablewrap{overflow:visible}
+  table{min-width:0;font-size:.82rem}
+  td textarea{border:0;padding:0;resize:none;min-height:0}
+  td select.status-select{-webkit-appearance:none;appearance:none;border:1px solid #ccc}
+  body.print-student-card *{visibility:hidden!important}
+  body.print-student-card header,body.print-student-card nav,body.print-student-card footer{display:none!important}
+  body.print-student-card main,body.print-student-card #tab-simulasi,body.print-student-card .sim-layout,body.print-student-card .sim-layout>.card{display:block!important}
+  body.print-student-card #studentCard,body.print-student-card #studentCard *{visibility:visible!important}
+  body.print-student-card #studentCard{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:86mm;height:135mm;margin:0;border-radius:3mm;box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.print-student-card .student-card-header{min-height:23mm;padding:4mm 5mm 6mm}
+  body.print-student-card .student-card-content{gap:2mm;padding:2mm 4mm 3mm}
+  body.print-student-card .student-card-photo{width:22mm;height:22mm}
+  body.print-student-card .student-card-content .mini-qr{width:48mm;padding:2mm}
+  body.print-student-card .student-card-footer{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-top">
+      <div>
+        <span class="hero-tag">Black Box Testing · Absensi QR Code</span>
+        <h1>Uji Coba &amp; Laporan Sistem Absensi Mahasiswa</h1>
+        <p>Halaman ini membantu Anda mencoba langsung cara kerja absensi QR Code dan mencatat apakah setiap fiturnya berjalan dengan benar.</p>
+      </div>
+      <div class="hero-side">
+        <div id="qr" role="img" aria-label="QR Code sesi absensi"></div>
+        <button class="btn ghost hero-theme" id="theme" type="button" aria-pressed="false">Mode gelap</button>
+      </div>
+    </div>
+
+    <div class="steps-guide" aria-label="Panduan singkat 3 langkah">
+      <button type="button" class="step-card active" data-goto="tab-simulasi">
+        <b>1. Coba Simulasi</b>
+        <span>Tes scan QR mahasiswa &amp; lihat hasilnya langsung.</span>
+      </button>
+      <button type="button" class="step-card" data-goto="tab-hasil">
+        <b>2. Cek Daftar Uji</b>
+        <span>Lihat atau ubah status tiap fitur (Berhasil / Gagal).</span>
+      </button>
+      <button type="button" class="step-card" data-goto="tab-kesimpulan">
+        <b>3. Lihat Kesimpulan</b>
+        <span>Cek persentase kelayakan &amp; unduh laporan.</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs-bar" aria-label="Menu utama">
+  <div class="wrap">
+    <button type="button" class="tab-btn active" data-tab="tab-simulasi" aria-selected="true">1. Simulasi Absensi</button>
+    <button type="button" class="tab-btn" data-tab="tab-hasil" aria-selected="false">2. Daftar Pengujian <span class="pill-count" id="chipTotal">0</span></button>
+    <button type="button" class="tab-btn" data-tab="tab-kesimpulan" aria-selected="false">3. Kesimpulan</button>
+    <button type="button" class="tab-btn" data-tab="tab-materi" aria-selected="false">4. Penjelasan Metode</button>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <!-- TAB 1: SIMULASI ABSENSI -->
+  <section id="tab-simulasi" class="tab-panel active">
+    <div class="section-head">
+      <div>
+        <h2>Simulasi Absensi QR Code</h2>
+        <p class="lead">Pilih nama mahasiswa di panel kanan, lalu klik <b>Absen Sekarang</b> untuk melihat apakah absensi diterima atau ditolak oleh sistem.</p>
+      </div>
+    </div>
+
+    <div class="sim-layout">
+      <!-- PANEL DOSEN -->
+      <div class="card">
+        <div class="panel-badge">Panel Dosen</div>
+        <h3>QR Code Sesi Kuliah</h3>
+        <p class="muted-sm">Kode QR yang sedang ditampilkan dosen di kelas:</p>
+
+        <div class="session-card session-status">
+          <div>
+            <small class="muted-sm">Kode QR Sesi Ini:</small>
+            <div class="big-code" id="activeTokenLabel">KULIAH-RPL-01</div>
+            <span class="badge s-ok" id="sessionBadge">QR Aktif — Bisa Dipakai</span>
+          </div>
+        </div>
+        <div id="studentCard" class="student-attendance-card">
+          <div class="student-card-header">
+            <span class="student-card-symbol" aria-hidden="true">QR</span>
+            <strong>KARTU ABSENSI MAHASISWA<br>MATA KULIAH RPL</strong>
+          </div>
+          <div class="student-card-content">
+            <div class="student-card-photo">
+              <img id="qrCardPhoto" alt="Foto mahasiswa" hidden>
+              <span id="qrCardPhotoPlaceholder">Foto mahasiswa</span>
+            </div>
+            <strong id="qrCardName">Pilih mahasiswa</strong>
+            <span class="student-card-nim">NPM <b id="qrCardNim">—</b></span>
+            <div id="simQrBox" class="mini-qr" role="img" aria-label="QR Code absensi mahasiswa"></div>
+            <small class="student-card-caption">Pindai QR untuk absensi</small>
+          </div>
+          <div class="student-card-footer">ABSENSI QR CODE</div>
+        </div>
+        <div class="student-card-actions">
+          <label class="btn ghost btn-sm" id="chooseStudentPhoto" for="studentPhotoInput">Tambah Foto</label>
+          <input id="studentPhotoInput" class="photo-file-input" type="file" accept="image/*">
+          <button class="btn ghost btn-sm" id="printStudentCard" type="button">Cetak Kartu</button>
+        </div>
+        <div class="qr-download-row">
+          <small id="qrStudentLabel" class="muted-sm">QR mahasiswa terpilih</small>
+          <button class="btn ghost btn-sm" id="downloadStudentCard" type="button">Unduh Kartu PNG</button>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn" id="downloadAttendancePdf" type="button">Unduh Rekap Hari Ini (PDF)</button>
+          <button class="btn ghost" id="expire" type="button">Matikan QR (Waktu Habis)</button>
+          <button class="btn ghost" id="resetSim" type="button">Reset Kehadiran</button>
+        </div>
+
+        <hr class="divider">
+
+        <div class="log-head">
+          <h3>Mahasiswa Sudah Hadir</h3>
+          <span class="badge s-wait" id="presentCount">0 / 3 hadir</span>
+        </div>
+        <ul id="log" class="clean-log"></ul>
+      </div>
+
+      <!-- PANEL MAHASISWA -->
+      <div class="card">
+        <div class="panel-badge accent">Panel Mahasiswa</div>
+        <h3>Scan &amp; Catat Kehadiran</h3>
+
+        <div class="field">
+          <label for="nimSelect">1. Pilih Mahasiswa</label>
+          <select id="nimSelect"></select>
+        </div>
+
+        <div class="field">
+          <label for="token">2. Kode QR yang Dipindai</label>
+          <div class="token-input-row">
+            <input type="text" id="token" value="KULIAH-RPL-01" placeholder="Masukkan kode QR" autocomplete="off">
+            <button class="btn ghost btn-sm" id="fillValidToken" type="button" title="Isi kode QR yang benar">QR Benar</button>
+            <button class="btn ghost btn-sm" id="fillBadToken" type="button" title="Isi kode QR yang salah">QR Salah</button>
+          </div>
+          <small class="hint">Sudah diisi otomatis dengan kode benar. Ubah untuk menguji kode salah.</small>
+        </div>
+
+        <button class="btn btn-lg" id="scan" type="button" style="width:100%">Absen Sekarang (Scan QR)</button>
+        <button class="btn ghost btn-lg" id="openScanner" type="button" style="width:100%;margin-top:8px">📷 Buka Kamera &amp; Pindai QR</button>
+        <label class="btn ghost btn-sm" for="qrPhotoInput" style="display:block;width:100%;margin-top:8px;text-align:center">📷 Ambil Foto QR (Kamera HP)</label>
+        <input id="qrPhotoInput" class="photo-file-input" type="file" accept="image/*" capture="environment">
+        <small class="hint">Gunakan ini jika pemindaian kamera langsung ditolak. Foto diproses di perangkat ini.</small>
+        <div id="qrScanner" class="qr-scanner" hidden></div>
+        <small id="scannerHint" class="hint" hidden>Arahkan QR ke dalam kotak kamera dan tahan agar tetap fokus. Absensi akan dicatat otomatis saat QR terbaca.</small>
+        <button class="btn ghost btn-sm" id="closeScanner" type="button" hidden style="width:100%;margin-top:8px">Tutup Kamera</button>
+
+        <div id="result" role="status" aria-live="polite">Siap diuji. Klik <b>Absen Sekarang</b> di atas.</div>
+
+        <div class="quick-box">
+          <span class="quick-title">Atau coba skenario error 1-klik:</span>
+          <div class="quick-btns">
+            <button class="chip-btn" type="button" data-quick="valid">Tes Berhasil</button>
+            <button class="chip-btn" type="button" data-quick="bad-qr">Tes QR Salah</button>
+            <button class="chip-btn" type="button" data-quick="expired">Tes QR Mati</button>
+            <button class="chip-btn" type="button" data-quick="duplicate">Tes Absen 2x</button>
+            <button class="chip-btn" type="button" data-quick="empty">Tes Kosong</button>
+            <button class="chip-btn" type="button" data-quick="random">Tes Acak</button>
+          </div>
+        </div>
+
+        <div class="student-manager">
+          <div class="student-limit">
+            <div>
+              <small class="hint">Jumlah mahasiswa</small>
+              <b id="studentCount">3 / 50 mahasiswa</b>
+            </div>
+            <div class="limit-controls" aria-label="Atur batas mahasiswa">
+              <button class="limit-btn" id="decreaseLimit" type="button" aria-label="Kurangi batas mahasiswa">−</button>
+              <span id="studentLimitLabel">Batas: 50</span>
+              <button class="limit-btn" id="increaseLimit" type="button" aria-label="Tambah batas mahasiswa">+</button>
+            </div>
+          </div>
+          <button class="btn ghost btn-sm" id="toggleAddStudent" type="button" aria-expanded="false">+ Tambah Mahasiswa</button>
+          <form id="addStudentForm" class="reg-form" hidden>
+            <input type="text" id="newStuNim" inputmode="numeric" placeholder="NIM (mis. 2201004)" aria-label="NIM baru" required>
+            <input type="text" id="newStuName" placeholder="Nama lengkap" aria-label="Nama baru" required>
+            <button class="btn btn-sm" type="submit">Simpan</button>
+            <button class="btn ghost btn-sm" id="randomStudentBtn" type="button">Acak</button>
+          </form>
+          <div id="stuResult" class="hint" role="status" aria-live="polite"></div>
+          <div class="student-roster-head">
+            <strong>Daftar mahasiswa</strong>
+            <small class="muted-sm">Data tersimpan di browser ini.</small>
+          </div>
+          <ul id="studentRoster" class="student-roster" aria-label="Daftar mahasiswa terdaftar"></ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="next-bar">
+      <button type="button" class="btn ghost" data-goto="tab-hasil">Lanjut ke Langkah 2: Daftar Pengujian &rarr;</button>
+    </div>
+  </section>
+
+  <!-- TAB 2: DAFTAR PENGUJIAN -->
+  <section id="tab-hasil" class="tab-panel" hidden>
+    <div class="section-head">
+      <div>
+        <h2>Daftar Pengujian Fitur (Black Box)</h2>
+        <p class="lead">Klik kartu angka untuk menyaring daftar. Anda bisa mengetik langsung di kolom <b>Hasil Nyata</b> dan mengganti <b>Status</b> (otomatis tersimpan).</p>
+      </div>
+    </div>
+
+    <div class="stats" role="group" aria-label="Ringkasan hasil pengujian">
+      <button class="stat active-filter" type="button" data-stat="" aria-pressed="true"><b id="sTotal">0</b><span>Semua Uji</span></button>
+      <button class="stat ok" type="button" data-stat="Berhasil" aria-pressed="false"><b id="sOk">0</b><span>Berhasil</span></button>
+      <button class="stat bad" type="button" data-stat="Gagal" aria-pressed="false"><b id="sBad">0</b><span>Gagal</span></button>
+      <button class="stat wait" type="button" data-stat="Belum diuji" aria-pressed="false"><b id="sWait">0</b><span>Belum Diuji</span></button>
+    </div>
+
+    <div class="card bar-card">
+      <div class="bar" role="img" aria-label="Persentase keberhasilan">
+        <div id="bOk"></div>
+        <div id="bBad"></div>
+        <div id="bWait"></div>
+      </div>
+      <div class="barlabel">
+        <span id="pctOk">Berhasil 0%</span>
+        <span id="pctBad">Gagal 0%</span>
+        <span id="pctWait">Belum diuji 0%</span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-box">
+        <input type="text" id="search" placeholder="Cari skenario atau modul..." aria-label="Cari kasus uji">
+        <button type="button" id="clearSearch" class="clear-btn" aria-label="Hapus pencarian" hidden>&times;</button>
+      </div>
+      <select id="fModul" aria-label="Filter bagian"><option value="">Semua bagian</option></select>
+      <select id="fStatus" aria-label="Filter status">
+        <option value="">Semua status</option>
+        <option value="Berhasil">Berhasil</option>
+        <option value="Gagal">Gagal</option>
+        <option value="Belum diuji">Belum diuji</option>
+      </select>
+      <button class="btn" id="toggleAddCase" type="button" aria-expanded="false">+ Tambah Uji</button>
+      <button class="btn ghost" id="randomCases" type="button">Acak Data Uji</button>
+      <button class="btn ghost" id="csv" type="button">Unduh CSV</button>
+      <button class="btn ghost" id="reset" type="button">Data Standar</button>
+    </div>
+
+    <form id="addCasePanel" class="card add-panel" hidden>
+      <h3>Tambah Data Uji Baru</h3>
+      <div class="add-grid">
+        <div class="field">
+          <label for="newId">Kode Uji</label>
+          <input type="text" id="newId" required placeholder="TC-16">
+        </div>
+        <div class="field">
+          <label for="newModul">Bagian / Fitur</label>
+          <input type="text" id="newModul" list="modulSuggestions" required placeholder="Pindai QR">
+          <datalist id="modulSuggestions"></datalist>
+        </div>
+        <div class="field">
+          <label for="newStatus">Status</label>
+          <select id="newStatus">
+            <option value="Belum diuji">Belum diuji</option>
+            <option value="Berhasil">Berhasil</option>
+            <option value="Gagal">Gagal</option>
+          </select>
+        </div>
+        <div class="field span-3">
+          <label for="newSkenario">Apa yang diuji?</label>
+          <input type="text" id="newSkenario" required placeholder="Contoh: Mahasiswa memindai QR setelah waktu habis">
+        </div>
+        <div class="field">
+          <label for="newMasukan">Input / Aksi</label>
+          <input type="text" id="newMasukan" required placeholder="QR kedaluwarsa">
+        </div>
+        <div class="field">
+          <label for="newExpected">Hasil yang Diharapkan</label>
+          <input type="text" id="newExpected" required placeholder="Sistem menolak absensi">
+        </div>
+        <div class="field">
+          <label for="newActual">Hasil Nyata (opsional)</label>
+          <input type="text" id="newActual" placeholder="Kosongkan jika belum dites">
+        </div>
+      </div>
+      <div class="add-actions">
+        <button class="btn" type="submit">Simpan</button>
+        <button class="btn ghost" type="button" id="cancelAddCase">Batal</button>
+      </div>
+    </form>
+
+    <div class="table-info" id="tableInfo"></div>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Kode &amp; Bagian</th>
+            <th>Yang Diuji &amp; Masukan</th>
+            <th>Hasil Diharapkan</th>
+            <th>Hasil Nyata</th>
+            <th>Status</th>
+            <th class="col-act">Hapus</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+
+    <div class="next-bar">
+      <button type="button" class="btn ghost" data-goto="tab-kesimpulan">Lanjut ke Langkah 3: Kesimpulan &rarr;</button>
+    </div>
+  </section>
+
+  <!-- TAB 3: KESIMPULAN -->
+  <section id="tab-kesimpulan" class="tab-panel" hidden>
+    <div class="section-head">
+      <div>
+        <h2>Kesimpulan Hasil Pengujian</h2>
+        <p class="lead">Ringkasan otomatis berdasarkan data pada tab Daftar Pengujian.</p>
+      </div>
+    </div>
+
+    <div class="card concl-card">
+      <div class="concl-score">
+        <b id="conclPct">0%</b>
+        <span>Tingkat Keberhasilan (dari yang sudah diuji)</span>
+      </div>
+      <p id="concl" class="concl-text"></p>
+      <div id="conclDetails" class="concl-details"></div>
+
+      <div class="btn-row" style="margin-top:20px">
+        <button class="btn" id="printBtn" type="button">Cetak Laporan / PDF</button>
+        <button class="btn ghost" id="csvConcl" type="button">Unduh Excel (CSV)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: PENJELASAN METODE -->
+  <section id="tab-materi" class="tab-panel" hidden>
+    <div class="section-head">
+      <div>
+        <h2>Penjelasan Singkat Black Box Testing</h2>
+        <p class="lead">Menguji aplikasi hanya dari tampilan dan hasilnya, tanpa perlu melihat kode program.</p>
+      </div>
+    </div>
+
+    <div class="grid g2">
+      <div class="card">
+        <h3>Kenapa Absensi Memakai QR Code?</h3>
+        <p>Absensi kertas memakan waktu dan rawan dititipkan teman. Dengan QR Code, dosen membuat kode khusus tiap sesi yang punya batas waktu, lalu mahasiswa memindai kode tersebut untuk mencatat kehadiran secara cepat dan akurat.</p>
+      </div>
+      <div class="card">
+        <h3>Apa Tujuan Pengujian Ini?</h3>
+        <ul>
+          <li>Memastikan absensi yang benar selalu berhasil tercatat.</li>
+          <li>Memastikan QR salah, QR kedaluwarsa, dan absen ganda ditolak.</li>
+          <li>Menghitung persentase fitur yang sudah siap pakai.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="grid g3" style="margin-top:16px">
+      <div class="card">
+        <h3>1. Input Benar vs Salah</h3>
+        <p>Setiap fitur diuji memakai minimal satu data benar (misalnya NIM terdaftar) dan satu data salah (NIM tidak terdaftar) untuk memastikan sistem bisa membedakan keduanya.</p>
+      </div>
+      <div class="card">
+        <h3>2. Uji Batas Waktu</h3>
+        <p>Menguji kondisi tepat sebelum dan sesudah masa berlaku QR Code berakhir, agar kode yang sudah lewat waktunya pasti ditolak.</p>
+      </div>
+      <div class="card">
+        <h3>3. Cara Menilai</h3>
+        <p>Jika hasil nyata sesuai harapan maka berstatus <b>Berhasil</b>. Jika berbeda atau terjadi error, berstatus <b>Gagal</b> dan perlu diperbaiki.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">Pengujian Fungsionalitas Sistem Absensi Mahasiswa Berbasis QR Code · Metode Black Box Testing</div>
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+<script>
+/* ---------- Helper DOM & Utilitas ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const cls = s => s === "Berhasil" ? "s-ok" : s === "Gagal" ? "s-bad" : "s-wait";
+
+let toastTimer = null;
+function showToast(msg){
+  const el = $("toast");
+  if(!el) return;
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+}
+
+/* ---------- Navigasi Tab & Panduan Langkah ---------- */
+function switchTab(tabId){
+  document.querySelectorAll(".tab-panel").forEach(p => {
+    const active = p.id === tabId;
+    p.hidden = !active;
+    p.classList.toggle("active", active);
+  });
+  document.querySelectorAll(".tab-btn").forEach(b => {
+    const active = b.dataset.tab === tabId;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-selected", String(active));
+  });
+  document.querySelectorAll(".step-card").forEach(c => {
+    c.classList.toggle("active", c.dataset.goto === tabId);
+  });
+  if(tabId === "tab-hasil"){
+    document.querySelectorAll("#rows textarea").forEach(autoResize);
+  }
+}
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+});
+document.querySelectorAll("[data-goto]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    switchTab(btn.dataset.goto);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+});
+
+/* ---------- Data Awal & Data Acak ---------- */
+const DEFAULTS = [
+ ["TC-01","Login","Login dengan akun dosen yang benar","Username dan kata sandi valid","Masuk ke halaman dashboard dosen","Masuk ke dashboard dosen","Berhasil"],
+ ["TC-02","Login","Login dengan kata sandi salah","Username valid, kata sandi salah","Muncul pesan kesalahan, tidak bisa masuk","Pesan kesalahan tampil","Berhasil"],
+ ["TC-03","Login","Login dengan kolom kosong","Username dan kata sandi dikosongkan","Muncul pesan bahwa kolom wajib diisi","Pesan kolom wajib tampil","Berhasil"],
+ ["TC-04","Data mahasiswa","Tambah mahasiswa dengan data lengkap","NIM baru, nama, program studi","Data tersimpan dan muncul di daftar","Data tersimpan","Berhasil"],
+ ["TC-05","Data mahasiswa","Tambah mahasiswa dengan NIM yang sudah ada","NIM duplikat","Sistem menolak dan menampilkan peringatan","Data duplikat tetap tersimpan","Gagal"],
+ ["TC-06","Sesi kuliah","Dosen membuat sesi dan QR Code","Mata kuliah, tanggal, durasi 15 menit","QR Code unik muncul di layar","QR Code tampil","Berhasil"],
+ ["TC-07","Sesi kuliah","QR Code berakhir setelah durasi habis","Waktu melewati batas durasi","Status sesi berubah menjadi kedaluwarsa","Status berubah kedaluwarsa","Berhasil"],
+ ["TC-08","Pindai QR","Mahasiswa memindai QR Code yang valid","QR sesi aktif, NIM terdaftar","Kehadiran tercatat dan muncul konfirmasi","Kehadiran tercatat","Berhasil"],
+ ["TC-09","Pindai QR","Mahasiswa memindai QR Code yang tidak dikenal","QR dari sumber lain","Ditolak dengan pesan kode tidak valid","Pesan kode tidak valid tampil","Berhasil"],
+ ["TC-10","Pindai QR","Memindai QR Code yang sudah kedaluwarsa","QR sesi yang sudah berakhir","Ditolak dengan pesan sesi berakhir","Ditolak, pesan sesi berakhir","Berhasil"],
+ ["TC-11","Pindai QR","Mahasiswa absen dua kali pada sesi yang sama","QR valid, NIM sudah tercatat","Ditolak dengan pesan sudah absen","Ditolak, pesan sudah absen","Berhasil"],
+ ["TC-12","Rekap","Dosen membuka rekap kehadiran","Pilih mata kuliah dan pertemuan","Daftar hadir sesuai data absensi","","Belum diuji"],
+ ["TC-13","Rekap","Mengunduh laporan kehadiran","Klik tombol unduh laporan","File laporan terunduh dan bisa dibuka","","Belum diuji"],
+ ["TC-14","Login","Logout dari sistem","Klik tombol keluar","Sesi berakhir dan kembali ke halaman login","Kembali ke halaman login","Berhasil"]
+];
+
+const RANDOM_POOL = [
+ ["Login","Login dengan akun dosen yang benar","Username dan kata sandi valid","Masuk ke halaman dashboard dosen","Masuk ke dashboard dosen","Tombol masuk tidak merespons"],
+ ["Login","Login dengan kata sandi salah","Username valid, kata sandi salah","Muncul pesan kesalahan, tidak bisa masuk","Pesan kesalahan tampil","Halaman hanya memuat ulang tanpa pesan"],
+ ["Login","Login dengan kolom kosong","Username dan kata sandi dikosongkan","Muncul pesan bahwa kolom wajib diisi","Pesan kolom wajib tampil","Form tetap terkirim ke server"],
+ ["Login","Logout dari sistem","Klik tombol keluar","Sesi berakhir dan kembali ke halaman login","Kembali ke halaman login","Tombol kembali masih membuka dashboard"],
+ ["Data mahasiswa","Tambah mahasiswa dengan data lengkap","NIM baru, nama, program studi","Data tersimpan dan muncul di daftar","Data tersimpan dan tampil di tabel","Data tersimpan tetapi tidak muncul sebelum refresh"],
+ ["Data mahasiswa","Tambah mahasiswa dengan NIM yang sudah ada","NIM duplikat","Sistem menolak dan menampilkan peringatan","Peringatan NIM duplikat tampil","Data duplikat tetap tersimpan"],
+ ["Data mahasiswa","Ubah nama mahasiswa pada daftar","Klik edit dan simpan nama baru","Perubahan nama tersimpan di database","Nama mahasiswa terbarui","Perubahan tidak tersimpan setelah muat ulang"],
+ ["Data mahasiswa","Hapus data mahasiswa yang tidak aktif","Pilih data lalu klik hapus","Data terhapus dari daftar mahasiswa","Data berhasil dihapus","Muncul galat saat menghapus data"],
+ ["Sesi kuliah","Dosen membuat sesi dan QR Code","Mata kuliah, tanggal, durasi 15 menit","QR Code unik muncul di layar","QR Code tampil sesuai sesi","QR Code gagal dirender di layar"],
+ ["Sesi kuliah","Buat sesi dengan durasi 0 menit","Input durasi = 0","Sistem menolak dengan pesan durasi tidak valid","Pesan validasi durasi tampil","Sesi tetap terbuat dengan durasi 0"],
+ ["Sesi kuliah","QR Code berakhir setelah durasi habis","Waktu melewati batas durasi","Status sesi berubah menjadi kedaluwarsa","Status berubah kedaluwarsa","QR Code masih berstatus aktif"],
+ ["Pindai QR","Mahasiswa memindai QR Code yang valid","QR sesi aktif, NIM terdaftar","Kehadiran tercatat dan muncul konfirmasi","Kehadiran tercatat dan konfirmasi tampil","Gagal mencatat meskipun QR valid"],
+ ["Pindai QR","Mahasiswa memindai QR Code yang tidak dikenal","QR dari sumber lain","Ditolak dengan pesan kode tidak valid","Pesan kode tidak valid tampil","Sistem mengalami error tanpa pesan"],
+ ["Pindai QR","Memindai QR Code yang sudah kedaluwarsa","QR sesi yang sudah berakhir","Ditolak dengan pesan sesi berakhir","Ditolak, pesan sesi berakhir tampil","Kehadiran tetap tercatat"],
+ ["Pindai QR","Mahasiswa absen dua kali pada sesi yang sama","QR valid, NIM sudah tercatat","Ditolak dengan pesan sudah absen","Ditolak, pesan sudah absen tampil","Mahasiswa tercatat hadir dua kali"],
+ ["Pindai QR","Pemindaian oleh NIM yang belum terdaftar","QR valid, NIM tidak ada di sistem","Ditolak dengan pesan NIM tidak ditemukan","Pesan NIM tidak ditemukan tampil","Kehadiran tercatat tanpa nama"],
+ ["Rekap","Dosen membuka rekap kehadiran","Pilih mata kuliah dan pertemuan","Daftar hadir sesuai data absensi","Daftar hadir tampil akurat","Jumlah hadir tidak sesuai log"],
+ ["Rekap","Filter rekap berdasarkan tanggal kuliah","Rentang tanggal awal dan akhir","Hanya menampilkan sesi dalam rentang tanggal","Filter tanggal berfungsi sesuai","Semua sesi tetap ditampilkan"],
+ ["Rekap","Mengunduh laporan kehadiran CSV/PDF","Klik tombol unduh laporan","File laporan terunduh dan bisa dibuka","File laporan terunduh normal","File terunduh dalam keadaan kosong"],
+ ["Keamanan","Akses halaman rekap tanpa login","Buka URL rekap langsung di browser","Diarahkan kembali ke halaman login","Dialihkan ke halaman login","Halaman rekap tetap dapat dibuka"]
+];
+
+const KEY = "bbt-absensi-qr-v2";
+const THEME_KEY = "bbt-absensi-theme-v1";
+const VALID_STATUSES = ["Berhasil", "Gagal", "Belum diuji"];
+
+function generateRandomTestCases(count = 15){
+  const pool = RANDOM_POOL.map(item => item.slice());
+  for(let i = pool.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, Math.min(count, pool.length)).map((item, idx) => {
+    const r = Math.random();
+    let status, actual;
+    if(r < 0.62){ status = "Berhasil"; actual = item[4]; }
+    else if(r < 0.84){ status = "Gagal"; actual = item[5]; }
+    else { status = "Belum diuji"; actual = ""; }
+    return [`TC-${String(idx + 1).padStart(2, "0")}`, item[0], item[1], item[2], item[3], actual, status];
+  });
+}
+
+function isValidData(arr){
+  return Array.isArray(arr) && arr.every(r =>
+    Array.isArray(r) && r.length >= 7 && VALID_STATUSES.includes(r[6])
+  );
+}
+
+function load(){
+  try{
+    const s = localStorage.getItem(KEY);
+    if(s){
+      const parsed = JSON.parse(s);
+      if(isValidData(parsed)) return parsed.map(r => r.slice(0, 7));
+    }
+  }catch(e){}
+  const initialRandom = generateRandomTestCases(15);
+  try{ localStorage.setItem(KEY, JSON.stringify(initialRandom)); }catch(e){}
+  return initialRandom;
+}
+
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(data)); }catch(e){}
+}
+
+let data = load();
+let flashId = null;
+
+/* ---------- Ilustrasi QR ---------- */
+function renderQRPattern(targetId, seedInit){
+  const N = 21, el = $(targetId);
+  if(!el) return;
+  let seed = seedInit;
+  const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  const finder = (r, c) => {
+    for(const [r0, c0] of [[0,0],[0,N-7],[N-7,0]]){
+      const dr = r - r0, dc = c - c0;
+      if(dr >= 0 && dr < 7 && dc >= 0 && dc < 7){
+        const edge = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+        const core = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+        return (edge || core) ? 1 : 0;
+      }
+      if(dr >= -1 && dr < 8 && dc >= -1 && dc < 8) return 0;
+    }
+    return null;
+  };
+  const frag = document.createDocumentFragment();
+  for(let r = 0; r < N; r++){
+    for(let c = 0; c < N; c++){
+      const i = document.createElement("i"), f = finder(r, c);
+      if(f === 1 || (f === null && rnd() > .52)) i.className = "on";
+      frag.appendChild(i);
+    }
+  }
+  el.appendChild(frag);
+}
+function renderAttendanceQR(targetId, size){
+  const el = $(targetId);
+  if(!el) return;
+  el.innerHTML = "";
+  if(typeof QRCode === "undefined"){
+    renderQRPattern(targetId, targetId === "qr" ? 20260 : 40821);
+    return;
+  }
+  const selectedNim = $("nimSelect") ? $("nimSelect").value : "";
+  const attendanceUrl = buildAttendanceUrl(selectedNim);
+  new QRCode(el, {
+    text: attendanceUrl.href,
+    width: size,
+    height: size,
+    correctLevel: QRCode.CorrectLevel.M
+  });
+}
+
+function buildAttendanceUrl(nim){
+  const attendanceUrl = new URL(location.href);
+  attendanceUrl.searchParams.set("absensi", "1");
+  attendanceUrl.searchParams.set("token", VALID_TOKEN);
+  if(nim && students[nim]){
+    attendanceUrl.searchParams.set("nim", nim);
+    attendanceUrl.searchParams.set("nama", students[nim]);
+  }
+  attendanceUrl.hash = "tab-simulasi";
+  return attendanceUrl;
+}
+
+function refreshAttendanceQR(){
+  renderAttendanceQR("qr", 132);
+  renderAttendanceQR("simQrBox", 180);
+  const nim = $("nimSelect") ? $("nimSelect").value : "";
+  const isRegistered = Boolean(nim && students[nim]);
+  $("qrCardName").textContent = isRegistered ? students[nim] : "Pilih mahasiswa";
+  $("qrCardNim").textContent = isRegistered ? nim : "—";
+  const photo = isRegistered ? studentPhotos[nim] : "";
+  $("qrCardPhoto").src = photo || "";
+  $("qrCardPhoto").alt = isRegistered ? `Foto ${students[nim]}` : "Foto mahasiswa";
+  $("qrCardPhoto").hidden = !photo;
+  $("qrCardPhotoPlaceholder").hidden = Boolean(photo);
+  $("chooseStudentPhoto").setAttribute("aria-disabled", String(!isRegistered));
+  $("chooseStudentPhoto").textContent = photo ? "Ganti Foto" : "Tambah Foto";
+  $("qrStudentLabel").textContent = isRegistered
+    ? `QR untuk: ${students[nim]} (NPM ${nim})`
+    : "Pilih mahasiswa terdaftar untuk membuat QR";
+  $("downloadStudentCard").disabled = !isRegistered;
+}
+
+/* ---------- Daftar Pengujian & Kesimpulan ---------- */
+const rowsEl = $("rows");
+const searchEl = $("search");
+const clearSearchEl = $("clearSearch");
+const fModulEl = $("fModul");
+const fStatusEl = $("fStatus");
+
+function syncModuleOptions(){
+  const prev = fModulEl.value;
+  const modules = [...new Set(data.map(r => r[1]).filter(Boolean))];
+  fModulEl.innerHTML = '<option value="">Semua bagian</option>';
+  const dl = $("modulSuggestions");
+  dl.innerHTML = "";
+  modules.forEach(m => {
+    const o = document.createElement("option");
+    o.value = m; o.textContent = m;
+    fModulEl.appendChild(o);
+    const d = document.createElement("option");
+    d.value = m;
+    dl.appendChild(d);
+  });
+  if(modules.includes(prev)) fModulEl.value = prev;
+}
+
+function autoResize(ta){
+  ta.style.height = "auto";
+  ta.style.height = Math.max(38, ta.scrollHeight) + "px";
+}
+
+function syncStatButtons(){
+  const current = fStatusEl.value;
+  document.querySelectorAll(".stat[data-stat]").forEach(btn => {
+    const active = btn.dataset.stat === current;
+    btn.classList.toggle("active-filter", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+}
+
+function render(){
+  const q = searchEl.value.trim().toLowerCase();
+  const m = fModulEl.value;
+  const st = fStatusEl.value;
+  clearSearchEl.hidden = !searchEl.value.length;
+  syncStatButtons();
+
+  rowsEl.innerHTML = "";
+  let shown = 0;
+
+  data.forEach((r, i) => {
+    if(m && r[1] !== m) return;
+    if(st && r[6] !== st) return;
+    if(q && !r.join(" ").toLowerCase().includes(q)) return;
+
+    shown++;
+    const tr = document.createElement("tr");
+    if(flashId && r[0] === flashId) tr.className = "row-flash";
+
+    tr.innerHTML = `
+      <td>
+        <span class="tc-id">${esc(r[0])}</span>
+        <span class="tc-mod">${esc(r[1])}</span>
+      </td>
+      <td>
+        <span class="tc-title">${esc(r[2])}</span>
+        <span class="tc-input">Input: ${esc(r[3])}</span>
+      </td>
+      <td>${esc(r[4])}</td>
+      <td><textarea rows="1" data-i="${i}" aria-label="Hasil nyata ${esc(r[0])}" placeholder="Ketik hasil nyata...">${esc(r[5])}</textarea></td>
+      <td>
+        <select class="status-select ${cls(r[6])}" data-s="${i}" aria-label="Status ${esc(r[0])}">
+          ${VALID_STATUSES.map(o => `<option value="${o}"${o === r[6] ? " selected" : ""}>${o}</option>`).join("")}
+        </select>
+      </td>
+      <td class="col-act">
+        <button type="button" class="btn-danger-ghost" data-del="${i}" title="Hapus ${esc(r[0])}" aria-label="Hapus ${esc(r[0])}">&times;</button>
+      </td>`;
+    rowsEl.appendChild(tr);
+  });
+
+  flashId = null;
+  rowsEl.querySelectorAll("textarea").forEach(autoResize);
+
+  if(!shown){
+    rowsEl.innerHTML = `<tr><td colspan="6" class="empty-row">Tidak ada data uji yang cocok. <button type="button" class="btn ghost btn-sm" id="resetFilterInline">Tampilkan semua</button></td></tr>`;
+    const btn = $("resetFilterInline");
+    if(btn) btn.addEventListener("click", clearAllFilters);
+  }
+
+  const isFiltered = Boolean(q || m || st);
+  $("tableInfo").textContent = isFiltered
+    ? `Menampilkan ${shown} dari ${data.length} data uji (sedang disaring).`
+    : `Menampilkan semua ${data.length} data uji. Perubahan tersimpan otomatis.`;
+
+  summary();
+}
+
+function clearAllFilters(){
+  searchEl.value = "";
+  fModulEl.value = "";
+  fStatusEl.value = "";
+  render();
+}
+
+function summary(){
+  const t = data.length;
+  const okList = data.filter(r => r[6] === "Berhasil");
+  const badList = data.filter(r => r[6] === "Gagal");
+  const waitList = data.filter(r => r[6] === "Belum diuji");
+
+  const ok = okList.length, bad = badList.length, wait = waitList.length;
+  const tested = ok + bad;
+  const pOk = t ? Math.round(ok / t * 100) : 0;
+  const pBad = t ? Math.round(bad / t * 100) : 0;
+  const pWait = t ? Math.max(0, 100 - pOk - pBad) : 0;
+
+  $("sTotal").textContent = t;
+  $("sOk").textContent = ok;
+  $("sBad").textContent = bad;
+  $("sWait").textContent = wait;
+
+  $("bOk").style.width = pOk + "%";
+  $("bBad").style.width = pBad + "%";
+  $("bWait").style.width = pWait + "%";
+
+  $("pctOk").textContent = `Berhasil ${pOk}%`;
+  $("pctBad").textContent = `Gagal ${pBad}%`;
+  $("pctWait").textContent = `Belum diuji ${pWait}%`;
+  $("chipTotal").textContent = String(t);
+
+  const rate = tested ? (ok / tested * 100).toFixed(1) : "0";
+  $("conclPct").textContent = `${rate}%`;
+
+  let txt = `Dari ${t} fitur yang didaftar, ${ok} berhasil, ${bad} gagal, dan ${wait} belum diuji.`;
+  if(bad) txt += " Fitur yang gagal perlu diperbaiki sebelum sistem digunakan di kelas.";
+  else if(tested === t && t) txt += " Semua fitur berjalan baik dan sistem siap digunakan.";
+  else if(wait) txt += " Selesaikan fitur yang belum diuji agar hasil lengkap.";
+  $("concl").textContent = txt;
+
+  const details = $("conclDetails");
+  details.innerHTML = "";
+  if(badList.length){
+    const tag = document.createElement("button");
+    tag.type = "button";
+    tag.className = "concl-tag bad";
+    tag.textContent = `Lihat ${bad} Uji Gagal (${badList.map(r => r[0]).join(", ")})`;
+    tag.addEventListener("click", () => jumpToStatusFilter("Gagal"));
+    details.appendChild(tag);
+  }
+  if(waitList.length){
+    const tag = document.createElement("button");
+    tag.type = "button";
+    tag.className = "concl-tag wait";
+    tag.textContent = `Lihat ${wait} Belum Diuji (${waitList.map(r => r[0]).join(", ")})`;
+    tag.addEventListener("click", () => jumpToStatusFilter("Belum diuji"));
+    details.appendChild(tag);
+  }
+  if(!badList.length && !waitList.length && t){
+    const tag = document.createElement("span");
+    tag.className = "concl-tag ok";
+    tag.textContent = "Semua fitur berstatus Berhasil";
+    details.appendChild(tag);
+  }
+}
+
+function jumpToStatusFilter(status){
+  searchEl.value = "";
+  fModulEl.value = "";
+  fStatusEl.value = status;
+  switchTab("tab-hasil");
+  render();
+}
+
+/* Event Tabel */
+rowsEl.addEventListener("input", e => {
+  if(e.target.dataset.i !== undefined){
+    const idx = Number(e.target.dataset.i);
+    data[idx][5] = e.target.value;
+    autoResize(e.target);
+    save();
+  }
+});
+
+rowsEl.addEventListener("change", e => {
+  if(e.target.dataset.s !== undefined){
+    const idx = Number(e.target.dataset.s);
+    const val = e.target.value;
+    data[idx][6] = val;
+    e.target.className = `status-select ${cls(val)}`;
+    save();
+    summary();
+    if(fStatusEl.value && fStatusEl.value !== val){
+      showToast(`${data[idx][0]} diubah ke "${val}".`);
+      render();
+    } else {
+      showToast(`Status ${data[idx][0]} disimpan: "${val}".`);
+    }
+  }
+});
+
+rowsEl.addEventListener("click", e => {
+  const delBtn = e.target.closest("[data-del]");
+  if(!delBtn) return;
+  const idx = Number(delBtn.dataset.del);
+  const tc = data[idx];
+  if(!tc) return;
+  if(!confirm(`Hapus ${tc[0]} (${tc[2]})?`)) return;
+  data.splice(idx, 1);
+  save();
+  syncModuleOptions();
+  render();
+  showToast(`${tc[0]} dihapus.`);
+});
+
+searchEl.addEventListener("input", render);
+clearSearchEl.addEventListener("click", () => {
+  searchEl.value = "";
+  searchEl.focus();
+  render();
+});
+fModulEl.addEventListener("change", render);
+fStatusEl.addEventListener("change", render);
+
+document.querySelectorAll(".stat[data-stat]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const val = btn.dataset.stat;
+    fStatusEl.value = (val && fStatusEl.value === val) ? "" : val;
+    render();
+  });
+});
+
+/* Tambah Data Uji */
+function nextTestCaseId(){
+  let maxNum = 0;
+  data.forEach(r => {
+    const m = /^TC-(\d+)$/i.exec(r[0].trim());
+    if(m) maxNum = Math.max(maxNum, Number(m[1]));
+  });
+  return `TC-${String(maxNum + 1).padStart(2, "0")}`;
+}
+
+const addPanel = $("addCasePanel");
+const toggleAddBtn = $("toggleAddCase");
+
+function setAddPanelOpen(open){
+  addPanel.hidden = !open;
+  toggleAddBtn.setAttribute("aria-expanded", String(open));
+  if(open){
+    $("newId").value = nextTestCaseId();
+    $("newSkenario").focus();
+  }
+}
+
+toggleAddBtn.addEventListener("click", () => setAddPanelOpen(addPanel.hidden));
+$("cancelAddCase").addEventListener("click", () => setAddPanelOpen(false));
+
+addPanel.addEventListener("submit", e => {
+  e.preventDefault();
+  const id = $("newId").value.trim() || nextTestCaseId();
+  const modul = $("newModul").value.trim();
+  const skenario = $("newSkenario").value.trim();
+  const masukan = $("newMasukan").value.trim();
+  const expected = $("newExpected").value.trim();
+  const actual = $("newActual").value.trim();
+  const status = $("newStatus").value;
+  if(!modul || !skenario || !masukan || !expected) return;
+
+  data.push([id, modul, skenario, masukan, expected, actual, status]);
+  save();
+  syncModuleOptions();
+  flashId = id;
+  clearAllFilters();
+  addPanel.reset();
+  setAddPanelOpen(false);
+  showToast(`Data uji ${id} ditambahkan.`);
+});
+
+/* Data Acak, Reset, CSV & Cetak */
+$("randomCases").addEventListener("click", () => {
+  data = generateRandomTestCases(15);
+  save();
+  syncModuleOptions();
+  clearAllFilters();
+  showToast("15 data uji acak baru dimasukkan.");
+});
+
+$("reset").addEventListener("click", () => {
+  if(!confirm("Kembalikan tabel ke 14 data standar awal?")) return;
+  data = DEFAULTS.map(r => r.slice());
+  save();
+  syncModuleOptions();
+  clearAllFilters();
+  showToast("Data standar dikembalikan.");
+});
+
+function downloadCSV(){
+  const head = ["ID","Bagian","Yang Diuji","Masukan","Hasil Diharapkan","Hasil Nyata","Status"];
+  const body = [head, ...data].map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(",")).join("\n");
+  const url = URL.createObjectURL(new Blob(["\ufeff" + body], {type: "text/csv;charset=utf-8"}));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "hasil-pengujian-absensi-qr.csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast("File CSV berhasil diunduh.");
+}
+$("csv").addEventListener("click", downloadCSV);
+$("csvConcl").addEventListener("click", downloadCSV);
+$("printBtn").addEventListener("click", () => window.print());
+
+/* ---------- Simulasi Absensi (Mudah Dipakai) ---------- */
+const VALID_TOKEN = "KULIAH-RPL-01";
+const MIN_STUDENTS = 1;
+const MAX_STUDENT_LIMIT = 100;
+const STUDENTS_KEY = "bbt-absensi-students-v1";
+const STUDENT_PHOTOS_KEY = "bbt-absensi-student-photos-v1";
+const ATTENDANCE_KEY = "bbt-absensi-attendance-v1";
+const DEFAULT_STUDENTS = {
+  "2201001": "Aulia Rahman",
+  "2201002": "Budi Santoso",
+  "2201003": "Citra Dewi"
+};
+function loadStudents(){
+  try{
+    const saved = localStorage.getItem(STUDENTS_KEY);
+    if(saved){
+      const parsed = JSON.parse(saved);
+      if(parsed && typeof parsed === "object" && !Array.isArray(parsed)){
+        const valid = Object.entries(parsed).every(([nim, name]) =>
+          nim.trim() && typeof name === "string" && name.trim()
+        );
+        if(valid) return parsed;
+      }
+    }
+  }catch(e){}
+  return { ...DEFAULT_STUDENTS };
+}
+function saveStudents(){
+  try{
+    localStorage.setItem(STUDENTS_KEY, JSON.stringify(students));
+    return true;
+  }catch(e){
+    showToast("Daftar mahasiswa tidak bisa disimpan. Periksa ruang penyimpanan browser.");
+    return false;
+  }
+}
+function loadStudentPhotos(){
+  try{
+    const saved = localStorage.getItem(STUDENT_PHOTOS_KEY);
+    if(saved){
+      const parsed = JSON.parse(saved);
+      if(parsed && typeof parsed === "object" && !Array.isArray(parsed)){
+        return Object.fromEntries(Object.entries(parsed).filter(([, photo]) =>
+          typeof photo === "string" && photo.startsWith("data:image/jpeg;base64,")
+        ));
+      }
+    }
+  }catch(e){}
+  return {};
+}
+function saveStudentPhotos(){
+  try{
+    localStorage.setItem(STUDENT_PHOTOS_KEY, JSON.stringify(studentPhotos));
+    return true;
+  }catch(e){
+    showToast("Foto tidak dapat disimpan di browser. Coba pilih foto yang lebih kecil.");
+    return false;
+  }
+}
+function getLocalDateKey(date = new Date()){
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+function loadAttendanceRecords(){
+  try{
+    const saved = localStorage.getItem(ATTENDANCE_KEY);
+    if(saved){
+      const parsed = JSON.parse(saved);
+      if(Array.isArray(parsed)){
+        return parsed.filter(record =>
+          record && typeof record.nim === "string" && typeof record.name === "string" &&
+          typeof record.time === "string" && /^\d{4}-\d{2}-\d{2}$/.test(record.date) &&
+          typeof record.method === "string"
+        );
+      }
+    }
+  }catch(e){}
+  return [];
+}
+function saveAttendanceRecords(){
+  try{
+    localStorage.setItem(ATTENDANCE_KEY, JSON.stringify(attendanceRecords));
+    return true;
+  }catch(e){
+    showToast("Catatan absensi tidak dapat disimpan di browser ini.");
+    return false;
+  }
+}
+const students = loadStudents();
+const studentPhotos = loadStudentPhotos();
+let attendanceRecords = loadAttendanceRecords();
+let MAX_STUDENTS = 50;
+let expired = false;
+let present = attendanceRecords.filter(record => record.date === getLocalDateKey());
+
+const nimSelectEl = $("nimSelect");
+const tokenEl = $("token");
+const resultEl = $("result");
+const expireBtn = $("expire");
+const sessionBadgeEl = $("sessionBadge");
+const logEl = $("log");
+
+nimSelectEl.addEventListener("change", () => {
+  refreshAttendanceQR();
+});
+
+$("downloadStudentCard").addEventListener("click", async () => {
+  const nim = nimSelectEl.value;
+  const name = students[nim];
+  if(!name){
+    showToast("Pilih mahasiswa terdaftar terlebih dahulu.");
+    return;
+  }
+  if(typeof html2canvas === "undefined"){
+    showToast("Fitur unduh kartu belum tersedia. Periksa koneksi internet lalu muat ulang.");
+    return;
+  }
+
+  const safeName = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const button = $("downloadStudentCard");
+  button.disabled = true;
+  button.textContent = "Menyiapkan kartu…";
+  try{
+    const canvas = await html2canvas($("studentCard"), {
+      backgroundColor: "#ffffff",
+      scale: 3,
+      useCORS: true,
+      logging: false
+    });
+    const blob = await new Promise((resolve, reject) => {
+      canvas.toBlob(result => result ? resolve(result) : reject(new Error("Gagal membuat gambar kartu.")), "image/png");
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `kartu-absensi-rpl-${nim}-${safeName}.png`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(`Kartu absensi ${name} (${nim}) berhasil diunduh.`);
+  }catch(error){
+    showToast("Kartu tidak dapat diunduh. Muat ulang halaman lalu coba lagi.");
+  }finally{
+    button.disabled = !students[nimSelectEl.value];
+    button.textContent = "Unduh Kartu PNG";
+  }
+});
+
+function resizeStudentPhoto(file){
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    const objectUrl = URL.createObjectURL(file);
+    image.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      try{
+        const cropSize = Math.min(image.naturalWidth, image.naturalHeight);
+        const sourceX = (image.naturalWidth - cropSize) / 2;
+        const sourceY = (image.naturalHeight - cropSize) / 2;
+        const canvas = document.createElement("canvas");
+        canvas.width = 320;
+        canvas.height = 320;
+        const context = canvas.getContext("2d");
+        if(!context) throw new Error("Canvas tidak tersedia.");
+        context.drawImage(image, sourceX, sourceY, cropSize, cropSize, 0, 0, 320, 320);
+        resolve(canvas.toDataURL("image/jpeg", .82));
+      }catch(error){
+        reject(error);
+      }
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error("File foto tidak dapat dibaca."));
+    };
+    image.src = objectUrl;
+  });
+}
+
+$("chooseStudentPhoto").addEventListener("click", event => {
+  if(!students[nimSelectEl.value]){
+    event.preventDefault();
+    showToast("Pilih mahasiswa terlebih dahulu.");
+  }
+});
+
+$("studentPhotoInput").addEventListener("change", async event => {
+  const file = event.target.files[0];
+  const nim = nimSelectEl.value;
+  if(!file) return;
+  if(!students[nim]){
+    showToast("Pilih mahasiswa terlebih dahulu.");
+    event.target.value = "";
+    return;
+  }
+  if(!file.type.startsWith("image/")){
+    showToast("Pilih file foto dengan format gambar.");
+    event.target.value = "";
+    return;
+  }
+  if(file.size > 10 * 1024 * 1024){
+    showToast("Ukuran foto maksimal 10 MB.");
+    event.target.value = "";
+    return;
+  }
+
+  try{
+    const previousPhoto = studentPhotos[nim];
+    studentPhotos[nim] = await resizeStudentPhoto(file);
+    if(!saveStudentPhotos()){
+      if(previousPhoto) studentPhotos[nim] = previousPhoto;
+      else delete studentPhotos[nim];
+      refreshAttendanceQR();
+      return;
+    }
+    refreshAttendanceQR();
+    showToast(`Foto ${students[nim]} berhasil disimpan.`);
+  }catch(error){
+    showToast("Foto tidak dapat diproses. Coba pilih file gambar lain.");
+  }finally{
+    event.target.value = "";
+  }
+});
+
+$("printStudentCard").addEventListener("click", () => {
+  if(!students[nimSelectEl.value]){
+    showToast("Pilih mahasiswa terlebih dahulu.");
+    return;
+  }
+  const cleanup = () => document.body.classList.remove("print-student-card");
+  document.body.classList.add("print-student-card");
+  window.addEventListener("afterprint", cleanup, {once:true});
+  window.print();
+  setTimeout(cleanup, 60000);
+});
+
+function showSimResult(msg, type){
+  resultEl.textContent = msg;
+  resultEl.className = type || "";
+}
+
+function isPresent(nim){
+  return present.some(p => p.nim === nim);
+}
+
+function updateSessionUI(){
+  expireBtn.textContent = expired ? "Aktifkan Kembali QR" : "Matikan QR (Waktu Habis)";
+  sessionBadgeEl.textContent = expired ? "QR Kedaluwarsa — Ditolak Saat Scan" : "QR Aktif — Bisa Dipakai";
+  sessionBadgeEl.className = "badge " + (expired ? "s-bad" : "s-ok");
+}
+
+function renderStudentSelect(preferValue){
+  const prev = preferValue !== undefined ? preferValue : nimSelectEl.value;
+  nimSelectEl.innerHTML = "";
+
+  Object.entries(students).forEach(([n, name]) => {
+    const opt = document.createElement("option");
+    opt.value = n;
+    opt.textContent = `${n} — ${name}${isPresent(n) ? " (Sudah hadir)" : ""}`;
+    nimSelectEl.appendChild(opt);
+  });
+
+  const unknown = document.createElement("option");
+  unknown.value = "9999999";
+  unknown.textContent = "9999999 — (Mahasiswa Belum Terdaftar)";
+  nimSelectEl.appendChild(unknown);
+
+  const emptyOpt = document.createElement("option");
+  emptyOpt.value = "";
+  emptyOpt.textContent = "-- Kosongkan Pilihan --";
+  nimSelectEl.appendChild(emptyOpt);
+
+  if(prev !== undefined && [...nimSelectEl.options].some(o => o.value === prev)){
+    nimSelectEl.value = prev;
+  }
+  refreshAttendanceQR();
+  renderStudentRoster();
+}
+
+function renderStudentRoster(){
+  const roster = $("studentRoster");
+  roster.innerHTML = "";
+  const entries = Object.entries(students);
+  if(!entries.length){
+    const empty = document.createElement("li");
+    empty.textContent = "Belum ada mahasiswa terdaftar.";
+    roster.appendChild(empty);
+    return;
+  }
+  entries.forEach(([nim, name]) => {
+    const item = document.createElement("li");
+    const details = document.createElement("div");
+    const studentName = document.createElement("strong");
+    const studentNim = document.createElement("small");
+    const removeButton = document.createElement("button");
+    studentName.textContent = name;
+    studentNim.textContent = `NPM ${nim}`;
+    removeButton.type = "button";
+    removeButton.className = "btn ghost btn-sm";
+    removeButton.textContent = "Hapus";
+    removeButton.setAttribute("aria-label", `Hapus ${name}, NPM ${nim}`);
+    removeButton.addEventListener("click", () => removeStudent(nim));
+    details.append(studentName, studentNim);
+    item.append(details, removeButton);
+    roster.appendChild(item);
+  });
+}
+
+function removeStudent(nim){
+  const name = students[nim];
+  if(!name || !confirm(`Hapus ${name} (NPM ${nim}) dari daftar mahasiswa?`)) return;
+  delete students[nim];
+  const photo = studentPhotos[nim];
+  if(photo) delete studentPhotos[nim];
+  if(!saveStudents()){
+    students[nim] = name;
+    if(photo) studentPhotos[nim] = photo;
+    return;
+  }
+  if(photo && !saveStudentPhotos()){
+    students[nim] = name;
+    studentPhotos[nim] = photo;
+    saveStudents();
+    return;
+  }
+  present = present.filter(item => item.nim !== nim);
+  attendanceRecords = attendanceRecords.filter(item => item.nim !== nim);
+  saveAttendanceRecords();
+  renderStudentSelect(Object.keys(students)[0] || "");
+  renderLog();
+  showToast(`${name} dihapus dari daftar mahasiswa.`);
+}
+
+function renderLog(){
+  const totalStudents = Object.keys(students).length;
+  const badge = $("presentCount");
+  badge.textContent = `${present.length} / ${totalStudents} hadir`;
+  badge.className = "badge " + (present.length ? "s-ok" : "s-wait");
+  updateStudentLimitUI();
+
+  logEl.innerHTML = "";
+  if(!present.length){
+    const li = document.createElement("li");
+    li.innerHTML = "<span>Belum ada mahasiswa yang absen.</span>";
+    logEl.appendChild(li);
+    return;
+  }
+  present.forEach(item => {
+    const li = document.createElement("li");
+    li.innerHTML = `<div><b>${esc(item.name)}</b> <small>(${esc(item.nim)})</small></div><span>${esc(item.time)}</span>`;
+    logEl.appendChild(li);
+  });
+}
+
+function downloadAttendancePdf(){
+  const JsPDF = window.jspdf && window.jspdf.jsPDF;
+  if(!JsPDF){
+    showToast("Pembuat PDF belum tersedia. Periksa koneksi internet lalu muat ulang.");
+    return;
+  }
+
+  const doc = new JsPDF({orientation:"portrait", unit:"mm", format:"a4"});
+  if(typeof doc.autoTable !== "function"){
+    showToast("Tabel PDF belum tersedia. Periksa koneksi internet lalu muat ulang.");
+    return;
+  }
+
+  const today = getLocalDateKey();
+  const todayRecords = attendanceRecords.filter(record => record.date === today);
+  const latestByNim = new Map();
+  todayRecords.forEach(record => latestByNim.set(record.nim, record));
+  const attended = [...latestByNim.values()].filter(record => students[record.nim]);
+  const qrScanned = attended.filter(record => record.method.startsWith("QR"));
+  const attendedNims = new Set(attended.map(record => record.nim));
+  const absent = Object.entries(students).filter(([nim]) => !attendedNims.has(nim));
+  const margin = 14;
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const dateLabel = new Date().toLocaleDateString("id-ID", {
+    day:"numeric",
+    month:"long",
+    year:"numeric"
+  });
+
+  doc.setProperties({
+    title:`Laporan Absensi RPL ${today}`,
+    subject:"Rekap hadir, tidak hadir, dan metode absensi mahasiswa",
+    author:"Sistem Absensi QR Code"
+  });
+  doc.setFillColor(50, 16, 100);
+  doc.rect(0, 0, pageWidth, 31, "F");
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(16);
+  doc.text("LAPORAN ABSENSI HARIAN", margin, 13);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10);
+  doc.text("Mata Kuliah: Rekayasa Perangkat Lunak (RPL)", margin, 22);
+
+  doc.setTextColor(32, 38, 52);
+  doc.setFontSize(9);
+  doc.text(`Tanggal: ${dateLabel}`, margin, 40);
+  doc.text(`Sesi: ${VALID_TOKEN}`, margin, 46);
+  doc.setFont("helvetica", "bold");
+  doc.text(`Jumlah mahasiswa: ${Object.keys(students).length}    Hadir: ${attended.length}`, margin, 54);
+  doc.text(`Tidak hadir: ${absent.length}    Scan QR: ${qrScanned.length}`, margin, 60);
+
+  doc.setFontSize(11);
+  doc.text(`DAFTAR HADIR (${attended.length})`, margin, 72);
+  doc.autoTable({
+    startY:75,
+    margin:{left:margin,right:margin,bottom:18},
+    head:[["NPM","Nama Mahasiswa","Waktu","Cara Absensi"]],
+    body:attended.length
+      ? attended.map(record => [
+        record.nim,
+        students[record.nim] || record.name,
+        record.time,
+        record.method
+      ])
+      : [["—","Belum ada mahasiswa hadir hari ini.","—","—"]],
+    theme:"grid",
+    styles:{font:"helvetica",fontSize:8,cellPadding:2.5,overflow:"linebreak"},
+    headStyles:{fillColor:[50,16,100],textColor:255}
+  });
+
+  let qrTitleY = doc.lastAutoTable.finalY + 10;
+  if(qrTitleY > pageHeight - 35){
+    doc.addPage();
+    qrTitleY = 20;
+  }
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11);
+  doc.text(`MAHASISWA YANG MELAKUKAN SCAN QR (${qrScanned.length})`, margin, qrTitleY);
+  doc.autoTable({
+    startY:qrTitleY + 3,
+    margin:{left:margin,right:margin,bottom:18},
+    head:[["NPM","Nama Mahasiswa","Waktu","Sumber QR"]],
+    body:qrScanned.length
+      ? qrScanned.map(record => [
+        record.nim,
+        students[record.nim] || record.name,
+        record.time,
+        record.method
+      ])
+      : [["—","Belum ada mahasiswa scan QR hari ini.","—","—"]],
+    theme:"grid",
+    styles:{font:"helvetica",fontSize:8,cellPadding:2.5,overflow:"linebreak"},
+    headStyles:{fillColor:[50,16,100],textColor:255}
+  });
+
+  let absentTitleY = doc.lastAutoTable.finalY + 10;
+  if(absentTitleY > pageHeight - 35){
+    doc.addPage();
+    absentTitleY = 20;
+  }
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11);
+  doc.text(`DAFTAR TIDAK HADIR (${absent.length})`, margin, absentTitleY);
+  doc.autoTable({
+    startY:absentTitleY + 3,
+    margin:{left:margin,right:margin,bottom:18},
+    head:[["NPM","Nama Mahasiswa","Status"]],
+    body:absent.length
+      ? absent.map(([nim, name]) => [nim,name,"Tidak hadir"])
+      : [["—","Semua mahasiswa sudah hadir.","—"]],
+    theme:"grid",
+    styles:{font:"helvetica",fontSize:8,cellPadding:2.5,overflow:"linebreak"},
+    headStyles:{fillColor:[50,16,100],textColor:255}
+  });
+
+  const pageCount = doc.getNumberOfPages();
+  for(let page = 1; page <= pageCount; page++){
+    doc.setPage(page);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(110, 110, 110);
+    doc.text("Dibuat otomatis oleh Sistem Absensi QR Code", margin, pageHeight - 8);
+    doc.text(`Halaman ${page} dari ${pageCount}`, pageWidth - margin, pageHeight - 8, {align:"right"});
+  }
+
+  doc.save(`laporan-absensi-rpl-${today}.pdf`);
+  showToast("Laporan absensi hari ini berhasil diunduh.");
+}
+
+$("downloadAttendancePdf").addEventListener("click", downloadAttendancePdf);
+
+function recordAttendance(nim, method){
+  const now = new Date();
+  const record = {
+    nim,
+    name: students[nim],
+    date: getLocalDateKey(now),
+    time: now.toLocaleTimeString("id-ID"),
+    method
+  };
+  present.push(record);
+  attendanceRecords.push(record);
+  saveAttendanceRecords();
+  return record;
+}
+
+function runScan(method = "Manual / simulasi"){
+  const n = nimSelectEl.value.trim();
+  const t = tokenEl.value.trim();
+  if(!n || !t) return showSimResult("Ditolak! Mahasiswa dan kode QR wajib diisi.", "bad");
+  if(!students[n]) return showSimResult(`Ditolak! NIM ${n} tidak terdaftar di kelas ini.`, "bad");
+  if(t !== VALID_TOKEN) return showSimResult("Ditolak! Kode QR salah atau bukan dari sesi kuliah ini.", "bad");
+  if(expired) return showSimResult("Ditolak! Waktu sesi sudah habis (QR kedaluwarsa).", "bad");
+  if(isPresent(n)) return showSimResult(`Ditolak! ${students[n]} sudah absen sebelumnya di sesi ini.`, "bad");
+
+  const record = recordAttendance(n, method);
+  showSimResult(`Berhasil! ${students[n]} (${n}) tercatat hadir pukul ${record.time}.`, "ok");
+  renderLog();
+  renderStudentSelect(n);
+}
+
+$("scan").addEventListener("click", () => runScan("Manual"));
+tokenEl.addEventListener("keydown", e => {
+  if(e.key === "Enter"){ e.preventDefault(); runScan("Manual"); }
+});
+$("fillValidToken").addEventListener("click", () => { tokenEl.value = VALID_TOKEN; });
+$("fillBadToken").addEventListener("click", () => { tokenEl.value = "QR-PALSU-123"; });
+
+let qrScanner = null;
+let scannerStarting = false;
+let scanHandled = false;
+
+function extractScannedAttendance(payload){
+  try{
+    const url = new URL(payload);
+    return {
+      token: url.searchParams.get("token") || payload,
+      nim: url.searchParams.get("nim") || "",
+      name: url.searchParams.get("nama") || ""
+    };
+  }catch(e){
+    return { token: payload, nim: "", name: "" };
+  }
+}
+
+function ensureScannedStudent(nim, name){
+  if(students[nim]) return true;
+  if(!nim || !name || Object.keys(students).length >= MAX_STUDENTS){
+    showSimResult("Data mahasiswa pada QR tidak terdaftar atau kapasitas mahasiswa sudah penuh.", "bad");
+    return false;
+  }
+  students[nim] = name.trim();
+  if(!saveStudents()){
+    delete students[nim];
+    return false;
+  }
+  renderStudentSelect(nim);
+  renderLog();
+  return true;
+}
+
+async function handleDecodedAttendance(decodedText, method = "QR Kamera"){
+  if(scanHandled) return;
+  scanHandled = true;
+  const attendance = extractScannedAttendance(decodedText.trim());
+  tokenEl.value = attendance.token;
+  await stopQrScanner();
+
+  if(attendance.token !== VALID_TOKEN){
+    showSimResult("Ditolak! QR yang dipindai bukan kode sesi absensi ini.", "bad");
+    return;
+  }
+  if(attendance.nim){
+    if(!ensureScannedStudent(attendance.nim, attendance.name)) return;
+    nimSelectEl.value = attendance.nim;
+    refreshAttendanceQR();
+  }
+  runScan(method);
+}
+
+async function stopQrScanner(){
+  if(qrScanner){
+    try{ await qrScanner.stop(); }catch(e){}
+  }
+  qrScanner = null;
+  $("qrScanner").hidden = true;
+  $("scannerHint").hidden = true;
+  $("closeScanner").hidden = true;
+  $("openScanner").hidden = false;
+}
+
+async function startQrScanner(){
+  if(scannerStarting) return;
+  if(typeof Html5Qrcode === "undefined"){
+    showSimResult("Pemindai QR belum tersedia. Periksa koneksi internet lalu muat ulang halaman.", "bad");
+    return;
+  }
+  if(location.protocol === "file:" || location.protocol === "content:" ||
+     !window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    showSimResult("Membuka kamera HP untuk mengambil QR. Setelah foto diambil, QR akan dipindai otomatis.", "");
+    $("qrPhotoInput").click();
+    return;
+  }
+
+  scannerStarting = true;
+  scanHandled = false;
+  $("qrScanner").hidden = false;
+  $("scannerHint").hidden = false;
+  $("closeScanner").hidden = false;
+  $("openScanner").hidden = true;
+  showSimResult("Meminta izin kamera…", "");
+
+  try{
+    qrScanner = new Html5Qrcode("qrScanner");
+    const config = { fps: 12, qrbox: { width: 250, height: 250 } };
+    const onDecoded = decodedText => handleDecodedAttendance(decodedText);
+
+    try{
+      await qrScanner.start({ facingMode: "environment" }, config, onDecoded);
+    }catch(primaryError){
+      const cameras = await Html5Qrcode.getCameras();
+      if(!cameras.length) throw primaryError;
+      await qrScanner.start(cameras[0].id, config, onDecoded);
+    }
+    showSimResult("Kamera aktif. Arahkan QR ke kotak pemindai; absensi akan dicatat otomatis.", "");
+  }catch(e){
+    await stopQrScanner();
+    const errorName = e && e.name;
+    const message = location.protocol === "file:" || location.protocol === "content:"
+      ? "Chrome membuka file ini sebagai lampiran lokal, sehingga kamera langsung ditolak. Gunakan tombol Ambil Foto QR atau buka halaman melalui hosting HTTPS."
+      : errorName === "NotAllowedError" || errorName === "SecurityError"
+      ? "Akses kamera langsung ditolak. Coba tombol Ambil Foto QR, atau pastikan izin kamera situs ini aktif."
+      : errorName === "NotFoundError" || errorName === "DevicesNotFoundError"
+        ? "Kamera tidak ditemukan pada perangkat ini."
+        : errorName === "NotReadableError" || errorName === "TrackStartError"
+          ? "Kamera sedang digunakan aplikasi lain. Tutup aplikasi tersebut lalu coba lagi."
+          : "Kamera gagal dibuka. Pastikan halaman menggunakan HTTPS atau localhost dan izin kamera aktif.";
+    showSimResult(message, "bad");
+  }finally{
+    scannerStarting = false;
+  }
+}
+
+$("qrPhotoInput").addEventListener("change", async event => {
+  const input = event.currentTarget;
+  const file = input.files && input.files[0];
+  if(!file) return;
+  if(typeof Html5Qrcode === "undefined"){
+    showSimResult("Pemindai QR belum tersedia. Periksa koneksi internet lalu muat ulang halaman.", "bad");
+    input.value = "";
+    return;
+  }
+
+  scanHandled = false;
+  const decoder = new Html5Qrcode("qrScanner");
+  showSimResult("Membaca QR dari foto…", "");
+  try{
+    let decodedText;
+    try{
+      decodedText = await decoder.scanFile(file, false);
+    }catch(error){
+      showSimResult("QR tidak terbaca. Ambil foto ulang dengan kode QR terlihat jelas dan fokus.", "bad");
+      return;
+    }finally{
+      try{ await decoder.clear(); }catch(error){ console.error("Gagal membersihkan pemindai QR foto.", error); }
+    }
+    await handleDecodedAttendance(decodedText, "Kamera HP");
+  }finally{
+    input.value = "";
+  }
+});
+
+$("openScanner").addEventListener("click", startQrScanner);
+$("closeScanner").addEventListener("click", stopQrScanner);
+
+expireBtn.addEventListener("click", () => {
+  expired = !expired;
+  updateSessionUI();
+});
+
+$("resetSim").addEventListener("click", () => {
+  expired = false;
+  present = [];
+  const today = getLocalDateKey();
+  attendanceRecords = attendanceRecords.filter(record => record.date !== today);
+  saveAttendanceRecords();
+  tokenEl.value = VALID_TOKEN;
+  updateSessionUI();
+  renderLog();
+  renderStudentSelect(Object.keys(students)[0]);
+  showSimResult("Daftar hadir dikosongkan. Silakan coba absen lagi.", "");
+  showToast("Simulasi direset.");
+});
+
+/* Tombol Tes Cepat 1-Klik */
+document.querySelectorAll("[data-quick]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const mode = btn.dataset.quick;
+    const allNims = Object.keys(students);
+    const firstNim = allNims[0] || "2201001";
+
+    if(mode === "valid"){
+      expired = false;
+      updateSessionUI();
+      const absent = allNims.find(n => !isPresent(n));
+      if(!absent){
+        showSimResult("Semua mahasiswa sudah hadir. Klik Reset Kehadiran untuk mencoba lagi.", "");
+        return;
+      }
+      nimSelectEl.value = absent;
+      tokenEl.value = VALID_TOKEN;
+      runScan();
+    } else if(mode === "bad-qr"){
+      expired = false;
+      updateSessionUI();
+      nimSelectEl.value = firstNim;
+      tokenEl.value = "QR-SALAH-999";
+      runScan();
+    } else if(mode === "expired"){
+      expired = true;
+      updateSessionUI();
+      nimSelectEl.value = firstNim;
+      tokenEl.value = VALID_TOKEN;
+      runScan();
+    } else if(mode === "duplicate"){
+      expired = false;
+      updateSessionUI();
+      if(!present.length){
+        recordAttendance(firstNim, "Tes simulasi");
+        renderLog();
+        renderStudentSelect(firstNim);
+      }
+      nimSelectEl.value = present[0].nim;
+      tokenEl.value = VALID_TOKEN;
+      runScan();
+    } else if(mode === "empty"){
+      nimSelectEl.value = "";
+      tokenEl.value = "";
+      runScan();
+    } else if(mode === "random"){
+      const pick = ["valid", "bad-qr", "expired", "unknown", "empty"];
+      const chosen = pick[Math.floor(Math.random() * pick.length)];
+      if(chosen === "valid"){
+        expired = false; updateSessionUI();
+        const absent = allNims.filter(n => !isPresent(n));
+        nimSelectEl.value = absent.length ? absent[Math.floor(Math.random() * absent.length)] : firstNim;
+        tokenEl.value = VALID_TOKEN;
+      } else if(chosen === "bad-qr"){
+        expired = false; updateSessionUI();
+        nimSelectEl.value = firstNim;
+        tokenEl.value = "QR-ACAK-" + Math.floor(100 + Math.random() * 900);
+      } else if(chosen === "expired"){
+        expired = true; updateSessionUI();
+        nimSelectEl.value = firstNim;
+        tokenEl.value = VALID_TOKEN;
+      } else if(chosen === "unknown"){
+        expired = false; updateSessionUI();
+        nimSelectEl.value = "9999999";
+        tokenEl.value = VALID_TOKEN;
+      } else {
+        nimSelectEl.value = "";
+        tokenEl.value = "";
+      }
+      runScan();
+    }
+  });
+});
+
+/* Tambah Mahasiswa Baru */
+function updateStudentLimitUI(){
+  const count = Object.keys(students).length;
+  $("studentCount").textContent = `${count} / ${MAX_STUDENTS} mahasiswa`;
+  $("studentLimitLabel").textContent = `Batas: ${MAX_STUDENTS}`;
+  $("decreaseLimit").disabled = MAX_STUDENTS <= Math.max(MIN_STUDENTS, count);
+  $("increaseLimit").disabled = MAX_STUDENTS >= MAX_STUDENT_LIMIT;
+}
+
+function setStudentLimit(nextLimit){
+  const count = Object.keys(students).length;
+  const next = Math.min(MAX_STUDENT_LIMIT, Math.max(MIN_STUDENTS, count, nextLimit));
+  if(next === MAX_STUDENTS) return;
+  MAX_STUDENTS = next;
+  updateStudentLimitUI();
+  showToast(`Batas mahasiswa diubah menjadi ${MAX_STUDENTS}.`);
+}
+
+updateStudentLimitUI();
+
+ $("toggleAddStudent").addEventListener("click", () => {
+  const form = $("addStudentForm");
+  const opening = form.hidden;
+  form.hidden = !opening;
+  $("toggleAddStudent").setAttribute("aria-expanded", String(opening));
+  $("toggleAddStudent").textContent = opening ? "− Tutup Form Mahasiswa" : "+ Tambah Mahasiswa";
+  if(opening) $("newStuNim").focus();
+});
+
+$("decreaseLimit").addEventListener("click", () => setStudentLimit(MAX_STUDENTS - 1));
+$("increaseLimit").addEventListener("click", () => setStudentLimit(MAX_STUDENTS + 1));
+
+const RANDOM_NAMES = [
+  "Dimas Pratama", "Nadia Putri", "Rizky Fauzan", "Siti Nurhaliza",
+  "Fajar Hidayat", "Dewi Lestari", "Hendra Wijaya", "Putri Ayu"
+];
+
+function addStudent(n, name){
+  const msgEl = $("stuResult");
+  if(students[n]){
+    msgEl.textContent = `Ditolak! NIM ${n} sudah dipakai oleh ${students[n]}.`;
+    msgEl.className = "hint bad";
+    return false;
+  }
+  if(Object.keys(students).length >= MAX_STUDENTS){
+    msgEl.textContent = `Ditolak! Jumlah mahasiswa sudah mencapai batas ${MAX_STUDENTS} orang.`;
+    msgEl.className = "hint bad";
+    return false;
+  }
+
+  students[n] = name;
+  if(!saveStudents()){
+    delete students[n];
+    msgEl.textContent = "Mahasiswa tidak ditambahkan karena gagal disimpan.";
+    msgEl.className = "hint bad";
+    return false;
+  }
+  msgEl.textContent = `Berhasil! ${name} (${n}) ditambahkan & siap dipilih di atas.`;
+  msgEl.className = "hint ok";
+  renderStudentSelect(n);
+  renderLog();
+  return true;
+}
+
+$("addStudentForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const n = $("newStuNim").value.trim();
+  const name = $("newStuName").value.trim();
+  const msgEl = $("stuResult");
+  if(!n || !name){
+    msgEl.textContent = "NIM dan nama wajib diisi.";
+    msgEl.className = "hint bad";
+    return;
+  }
+  if(!addStudent(n, name)) return;
+  $("newStuNim").value = "";
+  $("newStuName").value = "";
+});
+
+$("randomStudentBtn").addEventListener("click", () => {
+  let nimCandidate = "";
+  for(let k = 0; k < 30; k++){
+    const num = "2201" + String(Math.floor(100 + Math.random() * 900));
+    if(!students[num]){ nimCandidate = num; break; }
+  }
+  if(!nimCandidate) nimCandidate = String(Date.now()).slice(-7);
+  const name = RANDOM_NAMES[Math.floor(Math.random() * RANDOM_NAMES.length)];
+  if(addStudent(nimCandidate, name)) showToast(`${name} ditambahkan ke daftar mahasiswa.`);
+});
+
+/* ---------- Tema ---------- */
+function applyTheme(mode){
+  const root = document.documentElement;
+  if(mode) root.dataset.theme = mode;
+  const isDark = root.dataset.theme
+    ? root.dataset.theme === "dark"
+    : matchMedia("(prefers-color-scheme:dark)").matches;
+  const btn = $("theme");
+  btn.textContent = isDark ? "Mode terang" : "Mode gelap";
+  btn.setAttribute("aria-pressed", String(isDark));
+}
+
+try{
+  const savedTheme = localStorage.getItem(THEME_KEY);
+  if(savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  else applyTheme(null);
+}catch(e){
+  applyTheme(null);
+}
+
+$("theme").addEventListener("click", () => {
+  const root = document.documentElement;
+  const isDark = root.dataset.theme
+    ? root.dataset.theme === "dark"
+    : matchMedia("(prefers-color-scheme:dark)").matches;
+  const next = isDark ? "light" : "dark";
+  applyTheme(next);
+  try{ localStorage.setItem(THEME_KEY, next); }catch(e){}
+});
+
+/* ---------- Inisialisasi ---------- */
+syncModuleOptions();
+render();
+updateSessionUI();
+renderStudentSelect("2201001");
+
+function processAttendanceLink(){
+  const attendanceUrl = new URL(location.href);
+  if(attendanceUrl.searchParams.get("absensi") !== "1") return;
+  const token = attendanceUrl.searchParams.get("token") || "";
+  const nim = attendanceUrl.searchParams.get("nim") || "";
+  const name = attendanceUrl.searchParams.get("nama") || "";
+  if(token !== VALID_TOKEN){
+    showSimResult("Ditolak! QR yang dibuka bukan kode sesi absensi ini.", "bad");
+    return;
+  }
+  if(!ensureScannedStudent(nim, name)) return;
+
+  tokenEl.value = token;
+  nimSelectEl.value = nim;
+  refreshAttendanceQR();
+  runScan("QR Link");
+  try{
+    attendanceUrl.searchParams.delete("absensi");
+    attendanceUrl.searchParams.delete("token");
+    attendanceUrl.searchParams.delete("nim");
+    attendanceUrl.searchParams.delete("nama");
+    history.replaceState(null, "", attendanceUrl.href);
+    refreshAttendanceQR();
+  }catch(e){
+    showToast("Kehadiran sudah dicatat, tetapi tautan QR tidak dapat dibersihkan dari alamat halaman.");
+  }
+}
+
+renderLog();
+refreshAttendanceQR();
+processAttendanceLink();
+
+</script>
+</body>
+</html>
